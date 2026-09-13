@@ -38,6 +38,8 @@ class RayetunMediaNest_Settings {
 		'replace_cdn_notice' => 1,
 		'alt_editor_enabled' => 1,
 		'alt_per_page'       => 20,
+		// SVG upload + on-upload sanitization (admin-gated). Free feature.
+		'svg_upload_enabled' => 1,
 		// Feature on/off toggles
 		'feature_smart_filters'     => 1,
 		'feature_auto_assign'       => 1,
@@ -89,6 +91,36 @@ class RayetunMediaNest_Settings {
 		return null !== $fallback ? $fallback : ( $defaults[ $key ] ?? null );
 	}
 
+	/**
+	 * Render a collapsible "How it works" callout — the same component PixelVault Pro uses,
+	 * so free and Pro tabs feel consistent. If no title is given, a leading <strong>…</strong>
+	 * in $html is used as the summary.
+	 *
+	 * @param string $html  Body HTML (caller pre-escapes).
+	 * @param string $title Optional summary text.
+	 * @param bool   $open  Whether it starts expanded. Default false (collapsed).
+	 */
+	public static function callout( string $html, string $title = '', bool $open = false ) {
+		if ( '' === $title && preg_match( '~^\s*<strong>(.*?)</strong>\s*~is', $html, $m ) ) {
+			$title = wp_strip_all_tags( $m[1] );
+			$html  = (string) preg_replace( '~^\s*<strong>.*?</strong>\s*~is', '', $html, 1 );
+		}
+		if ( '' === $title ) {
+			$title = __( 'How it works', 'pixelvault' );
+		}
+		$info    = '<svg class="mn-callout-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+		$chevron = '<svg class="mn-callout-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+		printf(
+			'<details class="mn-callout"%s><summary class="mn-callout-head">%s<span class="mn-callout-title">%s</span>%s</summary><div class="mn-callout-body">%s</div></details>',
+			$open ? ' open' : '',
+			$info, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG.
+			esc_html( $title ),
+			$chevron, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG.
+			$html // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- caller passes pre-escaped HTML.
+		);
+	}
+
 	// ── Registration ──────────────────────────────────────────────────────────
 
 	public static function register() {
@@ -108,10 +140,26 @@ class RayetunMediaNest_Settings {
 	// ── Menu page ─────────────────────────────────────────────────────────────
 
 	public static function add_page() {
-		self::$page_hook = (string) add_submenu_page(
-			'upload.php',
+		// Top-level "PixelVault" menu (moved out of Media in 1.3.0) so the plugin — and
+		// PixelVault Pro's licence pages, which attach here as submenus — have a stable,
+		// discoverable home. The slug stays 'rayetun-medianest' so every existing link,
+		// tab, and redirect keeps working.
+		self::$page_hook = (string) add_menu_page(
 			__( 'PixelVault Settings', 'pixelvault' ),
 			__( 'PixelVault', 'pixelvault' ),
+			'medianest_manage_folders',
+			'rayetun-medianest',
+			array( __CLASS__, 'render_page' ),
+			'dashicons-portfolio',
+			26 // Just below Comments (25).
+		);
+
+		// Rename the auto-generated first submenu from "PixelVault" to "Settings" so the
+		// top-level label isn't duplicated as its own child.
+		add_submenu_page(
+			'rayetun-medianest',
+			__( 'PixelVault Settings', 'pixelvault' ),
+			__( 'Settings', 'pixelvault' ),
 			'medianest_manage_folders',
 			'rayetun-medianest',
 			array( __CLASS__, 'render_page' )
@@ -450,7 +498,6 @@ class RayetunMediaNest_Settings {
 						'dashboard'   => array( 'icon' => 'dashboard',   'label' => __( 'Dashboard', 'pixelvault' ),       'feature' => null ),
 						'general'     => array( 'icon' => 'general',     'label' => __( 'General', 'pixelvault' ),         'feature' => null ),
 						'filters'     => array( 'icon' => 'filters',     'label' => __( 'Quick Filters', 'pixelvault' ),   'feature' => 'feature_smart_filters' ),
-						'auto_assign' => array( 'icon' => 'auto_assign', 'label' => __( 'Auto Assign', 'pixelvault' ),     'feature' => 'feature_auto_assign' ),
 						'replace'     => array( 'icon' => 'replace',     'label' => __( 'Media Replace', 'pixelvault' ),   'feature' => 'feature_media_replace' ),
 						'locking'     => array( 'icon' => 'locking',     'label' => __( 'Folder Locking', 'pixelvault' ),  'feature' => 'feature_folder_locking' ),
 						'analytics'   => array( 'icon' => 'analytics',   'label' => __( 'Analytics', 'pixelvault' ),       'feature' => 'feature_analytics' ),
@@ -541,7 +588,7 @@ class RayetunMediaNest_Settings {
 								$features = array(
 									array( 'key' => null,                        'tab' => null,          'label' => __( 'Virtual Folders', 'pixelvault' ),    'active' => true,                                              'desc' => __( 'Unlimited nested folders for every media file.', 'pixelvault' ) ),
 									array( 'key' => 'feature_smart_filters',     'tab' => 'filters',     'label' => __( 'Smart Filters', 'pixelvault' ),      'active' => (bool) $settings['feature_smart_filters'],         'desc' => __( 'Dynamic sidebar views: Missing Alt, Unused, Recent, Large Files.', 'pixelvault' ) ),
-									array( 'key' => 'feature_auto_assign',       'tab' => 'auto_assign', 'label' => __( 'Auto Assign', 'pixelvault' ),        'active' => (bool) $settings['feature_auto_assign'],           'desc' => __( 'Automatically places new uploads into the active folder.', 'pixelvault' ) ),
+									array( 'key' => 'feature_auto_assign',       'tab' => 'general',     'label' => __( 'Auto Assign', 'pixelvault' ),        'active' => (bool) $settings['feature_auto_assign'],           'desc' => __( 'Automatically places new uploads into the active folder.', 'pixelvault' ) ),
 									array( 'key' => 'feature_media_replace',     'tab' => 'replace',     'label' => __( 'Media Replace', 'pixelvault' ),      'active' => (bool) $settings['feature_media_replace'],         'desc' => __( 'Swap any file in-place keeping the same URL.', 'pixelvault' ) ),
 									array( 'key' => 'feature_folder_locking',    'tab' => 'locking',     'label' => __( 'Folder Locking', 'pixelvault' ),     'active' => (bool) $settings['feature_folder_locking'],        'desc' => __( 'Lock folders to prevent accidental changes.', 'pixelvault' ) ),
 									array( 'key' => 'feature_analytics',         'tab' => 'analytics',   'label' => __( 'Storage Analytics', 'pixelvault' ),  'active' => (bool) $settings['feature_analytics'],             'desc' => __( 'Per-folder storage breakdown, top files, and file type chart.', 'pixelvault' ) ),
@@ -684,33 +731,23 @@ class RayetunMediaNest_Settings {
 							); ?>
 							<?php self::render_toggle( 'delete_data_on_uninstall', $settings['delete_data_on_uninstall'],
 								__( 'Delete All Data on Uninstall', 'pixelvault' ),
-								__( 'DANGER: only enable this if you want deleting the plugin to permanently erase every folder and all media-to-folder assignments. When off (recommended), your folders are kept safe in the database and reappear if you reinstall.', 'pixelvault' )
+								/**
+								 * Filter the "Delete All Data on Uninstall" description. Add-ons that
+								 * clean up their own data on this same switch can extend the warning.
+								 *
+								 * @param string $desc Description text.
+								 */
+								apply_filters( 'rayetun_medianest_delete_data_desc', __( 'DANGER: only enable this if you want deleting the plugin to permanently erase every folder and all media-to-folder assignments. When off (recommended), your folders are kept safe in the database and reappear if you reinstall.', 'pixelvault' ) )
 							); ?>
 						</div>
+						<?php
+						self::callout(
+							'<p>' . esc_html__( 'Select any folder in the Media Library sidebar before uploading. New files are automatically assigned to that folder. Deselect the folder (click it again) to return to uploading without auto-assignment.', 'pixelvault' ) . '</p>',
+							__( 'How auto-assign works', 'pixelvault' )
+						);
+						?>
 						<?php self::render_save_bar( 'settings' ); ?>
 					</div><!-- /general -->
-
-					<!-- ── Auto Assign Tab ─────────────────────────────────── -->
-					<div class="rayetun-mn-panel" data-panel="auto_assign" style="display:none">
-						<div class="rayetun-mn-panel-header">
-							<h2><?php esc_html_e( 'Auto Assign', 'pixelvault' ); ?></h2>
-							<p><?php esc_html_e( 'Automatically place new uploads into the currently selected folder.', 'pixelvault' ); ?></p>
-						</div>
-						<div class="rayetun-mn-settings-list">
-							<?php self::render_toggle( 'auto_assign', $settings['auto_assign'],
-								__( 'Auto-assign New Uploads', 'pixelvault' ),
-								__( 'When a folder is selected in the Media Library, new uploads are automatically placed in that folder.', 'pixelvault' )
-							); ?>
-						</div>
-						<div class="rayetun-mn-info-box" style="margin-top:24px">
-							<div class="rayetun-mn-info-box-icon"><?php echo wp_kses( self::svg_icon( 'info' ), self::svg_allowed_tags() );?></div>
-							<div>
-								<strong><?php esc_html_e( 'How it works', 'pixelvault' ); ?></strong>
-								<p><?php esc_html_e( 'Select any folder in the Media Library sidebar before uploading. New files are automatically assigned to that folder. Deselect the folder (click it again) to return to uploading without auto-assignment.', 'pixelvault' ); ?></p>
-							</div>
-						</div>
-						<?php self::render_save_bar( 'settings' ); ?>
-					</div><!-- /auto_assign -->
 
 					<!-- ── Quick Filters Tab ───────────────────────────────── -->
 					<div class="rayetun-mn-panel" data-panel="filters" style="display:none">
@@ -780,14 +817,13 @@ class RayetunMediaNest_Settings {
 							); ?>
 						</div>
 
-						<div class="rayetun-mn-info-box" style="margin-top:24px">
-							<div class="rayetun-mn-info-box-icon"><?php echo wp_kses( self::svg_icon( 'info' ), self::svg_allowed_tags() );?></div>
-							<div>
-								<strong><?php esc_html_e( 'How it works', 'pixelvault' ); ?></strong>
-								<p><?php esc_html_e( 'The replacement file is written to the same path on the server, overwriting the original. The attachment URL, post ID, and all folder assignments remain unchanged. Thumbnails are regenerated automatically. Page caches are purged via standard WordPress hooks.', 'pixelvault' ); ?></p>
-								<p><?php esc_html_e( 'CDN static-file caches (Cloudflare, BunnyCDN, etc.) cache the file by URL — they cannot be purged without that CDN\'s API key. If the old image still appears via a direct URL after replacing, purge the image URL in your CDN dashboard.', 'pixelvault' ); ?></p>
-							</div>
-						</div>
+						<?php
+						self::callout(
+							'<p>' . esc_html__( 'The replacement file is written to the same path on the server, overwriting the original. The attachment URL, post ID, and all folder assignments remain unchanged. Thumbnails are regenerated automatically. Page caches are purged via standard WordPress hooks.', 'pixelvault' ) . '</p>'
+							. '<p>' . esc_html__( 'CDN static-file caches (Cloudflare, BunnyCDN, etc.) cache the file by URL — they cannot be purged without that CDN\'s API key. If the old image still appears via a direct URL after replacing, purge the image URL in your CDN dashboard.', 'pixelvault' ) . '</p>',
+							__( 'How Media Replace works', 'pixelvault' )
+						);
+						?>
 
 						<?php self::render_save_bar( 'settings' ); ?>
 					</div><!-- /replace -->
@@ -804,6 +840,14 @@ class RayetunMediaNest_Settings {
 								<?php esc_html_e( 'Loading analytics…', 'pixelvault' ); ?>
 							</div>
 						</div>
+						<?php
+						/**
+						 * Fires at the end of the Analytics panel, after the storage report.
+						 * Add-ons (e.g. PixelVault Pro) render extra analytics sections here so
+						 * the plugin has a single Analytics home.
+						 */
+						do_action( 'rayetun_medianest_after_analytics_panel' );
+						?>
 					</div><!-- /analytics -->
 
 					<!-- ── Folder Locking Tab ──────────────────────────────── -->
@@ -812,15 +856,15 @@ class RayetunMediaNest_Settings {
 							<h2><?php esc_html_e( 'Folder Locking', 'pixelvault' ); ?></h2>
 							<p><?php esc_html_e( 'Protect a folder\'s structure and existing files from accidental changes.', 'pixelvault' ); ?></p>
 						</div>
-						<div class="rayetun-mn-info-box">
-							<div class="rayetun-mn-info-box-icon"><?php echo wp_kses( self::svg_icon( 'info' ), self::svg_allowed_tags() );?></div>
-							<div>
-								<strong><?php esc_html_e( 'How it works', 'pixelvault' ); ?></strong>
-								<p><?php esc_html_e( 'Right-click any folder in the Media Library sidebar and choose "Lock Folder". A locked folder shows a padlock badge and is protected from accidental reorganisation: it cannot be renamed, recoloured, moved, or deleted, and existing files cannot be dragged into or out of it, until you explicitly unlock it.', 'pixelvault' ); ?></p>
-								<p><?php esc_html_e( 'What locking does not do: it does not block brand-new uploads. If you open a locked folder and upload files from your computer, those new files are still added to it. Locking is meant to freeze a folder\'s existing structure and contents, not to stop you adding fresh media.', 'pixelvault' ); ?></p>
-								<p><?php esc_html_e( 'Only users with the "Manage Settings" capability can lock or unlock folders.', 'pixelvault' ); ?></p>
-							</div>
-						</div>
+						<?php
+						self::callout(
+							'<p>' . esc_html__( 'Right-click any folder in the Media Library sidebar and choose "Lock Folder". A locked folder shows a padlock badge and is protected from accidental reorganisation: it cannot be renamed, recoloured, moved, or deleted, and existing files cannot be dragged into or out of it, until you explicitly unlock it.', 'pixelvault' ) . '</p>'
+							. '<p>' . esc_html__( 'What locking does not do: it does not block brand-new uploads. If you open a locked folder and upload files from your computer, those new files are still added to it. Locking is meant to freeze a folder\'s existing structure and contents, not to stop you adding fresh media.', 'pixelvault' ) . '</p>'
+							. '<p>' . esc_html__( 'Only users with the "Manage Settings" capability can lock or unlock folders.', 'pixelvault' ) . '</p>',
+							__( 'How folder locking works', 'pixelvault' ),
+							true
+						);
+						?>
 					</div><!-- /locking -->
 
 					<!-- ── Tools Tab ───────────────────────────────────────── -->

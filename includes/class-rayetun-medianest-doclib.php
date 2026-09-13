@@ -210,6 +210,9 @@ class RayetunMediaNest_DocLib {
 
 	public static function register_block() {
 		if ( ! function_exists( 'register_block_type' ) ) { return; }
+		if ( class_exists( 'RayetunMediaNest_Blocks_Manager' ) && ! RayetunMediaNest_Blocks_Manager::is_enabled( 'rayetun-medianest/document-library' ) ) {
+			return;
+		}
 
 		$block_js  = 'admin/js/rayetun-medianest-doclib-block.js';
 		$path      = RAYETUN_MEDIANEST_DIR . $block_js;
@@ -268,9 +271,21 @@ class RayetunMediaNest_DocLib {
 	public static function attributes(): array {
 		$attrs = array();
 		foreach ( self::schema() as $c ) {
-			$type = 'toggle' === $c['type'] ? 'boolean'
-				: ( in_array( $c['type'], array( 'range', 'folder' ), true ) ? 'number' : 'string' );
+			if ( 'toggle' === $c['type'] ) {
+				$type = 'boolean';
+			} elseif ( in_array( $c['type'], array( 'range', 'folder' ), true ) ) {
+				$type = 'number';
+			} elseif ( 'folders' === $c['type'] ) {
+				$type = 'array';
+			} else {
+				$type = 'string';
+			}
 			$attrs[ $c['key'] ] = array( 'type' => $type, 'default' => $c['default'] );
+			if ( 'array' === $type ) {
+				// REST (and so ServerSideRender) rejects an array attribute without an
+				// item schema, which shows up in the editor as "Error loading block".
+				$attrs[ $c['key'] ]['items'] = array( 'type' => 'number' );
+			}
 		}
 		return $attrs;
 	}

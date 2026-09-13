@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       PixelVault - Media Library Folders & Asset Manager
+ * Plugin Name:       PixelVault – Media Library Folders, Document Library & File Manager
  * Plugin URI:        https://wordpress.org/plugins/pixelvault/
- * Description:       Media library folders plus a downloadable Document Library block. Nested colour-coded folders, drag and drop, bulk ZIP, analytics, and migration.
- * Version:           1.2.1
+ * Description:       Media library folders plus a downloadable Document Library block, and Content Folders for Posts and Pages. Nested colour-coded folders, drag and drop, bulk ZIP, analytics, and migration.
+ * Version:           1.3.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Md Rayhan Uddin
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'RAYETUN_MEDIANEST_VERSION',  '1.2.1' );
+define( 'RAYETUN_MEDIANEST_VERSION',  '1.3.0' );
 define( 'RAYETUN_MEDIANEST_DIR',      plugin_dir_path( __FILE__ ) );
 define( 'RAYETUN_MEDIANEST_URL',      plugin_dir_url( __FILE__ ) );
 define( 'RAYETUN_MEDIANEST_BASENAME', plugin_basename( __FILE__ ) );
@@ -56,6 +56,10 @@ function rayetun_medianest_load_classes() {
 	require_once RAYETUN_MEDIANEST_DIR . 'includes/class-rayetun-medianest-analytics.php';
 	require_once RAYETUN_MEDIANEST_DIR . 'includes/class-rayetun-medianest-media-replace.php';
 	require_once RAYETUN_MEDIANEST_DIR . 'includes/class-rayetun-medianest-alt-editor.php';
+	require_once RAYETUN_MEDIANEST_DIR . 'includes/class-rayetun-medianest-svg.php';
+	require_once RAYETUN_MEDIANEST_DIR . 'includes/class-rayetun-medianest-content-folders.php';
+	require_once RAYETUN_MEDIANEST_DIR . 'includes/class-rayetun-medianest-blocks-manager.php';
+	require_once RAYETUN_MEDIANEST_DIR . 'includes/class-rayetun-medianest-pro-upsell.php';
 }
 
 /**
@@ -100,6 +104,8 @@ final class RayetunMediaNest {
 		 * Folder_Service::delete() or some other code path (WP admin, WP-CLI, etc.).
 		 */
 		add_action( 'deleted_term',          array( __CLASS__, 'on_term_deleted' ), 10, 3 );
+		// A dedicated "PixelVault" block category for every PixelVault block (free + Pro).
+		add_filter( 'block_categories_all',  array( __CLASS__, 'register_block_category' ), 10, 2 );
 		add_action( 'rest_api_init',         array( $this, 'register_rest_routes' ) );
 		add_action( 'admin_enqueue_scripts', array( 'RayetunMediaNest_Admin', 'enqueue_assets' ) );
 		/* Elementor hijacks the admin page before admin_enqueue_scripts fires.
@@ -153,6 +159,16 @@ final class RayetunMediaNest {
 		if ( RayetunMediaNest_Settings::get( 'alt_editor_enabled', 1 ) ) {
 			RayetunMediaNest_Alt_Editor::register();
 		}
+		if ( RayetunMediaNest_Settings::get( 'svg_upload_enabled', 1 ) ) {
+			RayetunMediaNest_SVG::register();
+		}
+		if ( RayetunMediaNest_Settings::get( 'feature_content_folders', 1 ) ) {
+			RayetunMediaNest_Content_Folders::register();
+		}
+		// Blocks manager tab (per-block on/off; controls free + Pro blocks).
+		RayetunMediaNest_Blocks_Manager::register();
+		// "Upgrade to Pro" tab — self-hides when Pro is active (see the class).
+		RayetunMediaNest_Pro_Upsell::register();
 	}
 
 	public function register_rest_routes() {
@@ -173,6 +189,40 @@ final class RayetunMediaNest {
 		if ( RayetunMediaNest_Taxonomy::TAXONOMY === $taxonomy ) {
 			RayetunMediaNest_DB::delete_folder_row( (int) $term_id );
 		}
+	}
+
+	/**
+	 * Register a "PixelVault" block category so all our blocks (free and Pro) group under
+	 * their own heading in the editor's block inserter instead of "Media".
+	 *
+	 * @param array $categories Existing block categories.
+	 * @return array
+	 */
+	/**
+	 * Whether PixelVault Pro is genuinely active — installed AND cleared to run its
+	 * premium code (valid licence/trial, or Freemius dormant in dev). PixelVault Pro
+	 * defines PIXELVAULT_PRO_ACTIVE only once its licence gate opens, so this is true
+	 * "Pro is usable", not merely "Pro is installed". Read it at render time: Pro sets
+	 * the flag on plugins_loaded, well before any admin page renders.
+	 *
+	 * @return bool
+	 */
+	public static function pro_is_active(): bool {
+		return defined( 'PIXELVAULT_PRO_ACTIVE' ) && PIXELVAULT_PRO_ACTIVE;
+	}
+
+	public static function register_block_category( $categories, $context = null ) {
+		foreach ( (array) $categories as $cat ) {
+			if ( isset( $cat['slug'] ) && 'pixelvault' === $cat['slug'] ) {
+				return $categories;
+			}
+		}
+		array_unshift( $categories, array(
+			'slug'  => 'pixelvault',
+			'title' => __( 'PixelVault', 'pixelvault' ),
+			'icon'  => null,
+		) );
+		return $categories;
 	}
 }
 
