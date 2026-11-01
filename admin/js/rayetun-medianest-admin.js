@@ -205,14 +205,18 @@
 	   folder memberships. PixelVault is many-to-many; a file can live in several
 	   folders at once. Use apiMoveTo() when you specifically want to relocate. */
 	function apiBulk( ids, tids ) {
-		return apiFetch('/bulk-assign',{method:'POST',body:JSON.stringify({attachment_ids:ids,term_ids:tids,replace:false})}).then(refreshCounts);
+		/* Resolves to the assign result ({processed, added_ids, …}) AFTER counts refresh,
+		   so callers can read added_ids for a data-safe Undo. */
+		return apiFetch('/bulk-assign',{method:'POST',body:JSON.stringify({attachment_ids:ids,term_ids:tids,replace:false})})
+			.then(function(res){ return refreshCounts().then(function(){ return res; }); });
 	}
 	/* Move = add to the target folder (append, so the file keeps any OTHER
 	   folders it belongs to) then remove it from the source folder. There is no
-	   single "move" endpoint, so we compose the two calls. */
+	   single "move" endpoint, so we compose the two calls. Resolves to the target
+	   add result ({added_ids, …}) so Undo can tell a real move from a no-op add. */
 	function apiMoveTo( ids, fromTid, toTid ) {
 		return apiFetch('/bulk-assign',{method:'POST',body:JSON.stringify({attachment_ids:ids,term_ids:[toTid],replace:false})})
-			.then(function(){ return apiRemoveFromFolder(ids, fromTid); });
+			.then(function(addRes){ return apiRemoveFromFolder(ids, fromTid).then(function(){ return addRes; }); });
 	}
 	function apiSetIcon(tid,icon){return apiFetch('/folders/'+tid,{method:'PUT',body:JSON.stringify({icon:icon})}).then(function(){var f=fnd(tid);if(f)f.icon=icon;});}
 	function apiLock(tid,locked){
@@ -445,7 +449,15 @@
 		q.on( 'remove reset', function () {
 			clearTimeout( q._mnRefreshT );
 			q._mnRefreshT = setTimeout( function () {
-				if ( q.length === 0 ) { forceGridFilter(); }
+				if ( q.length === 0 ) {
+					forceGridFilter();
+					/* An add-on (PixelVault Pro Auto-Assign Rules) may have filed the new
+					   uploads into folders server-side on add_attachment. Refresh the counts
+					   and redraw the sidebar so those assignments show without a page reload. */
+					if ( typeof refreshCounts === 'function' ) {
+						refreshCounts().then( function () { render(); } );
+					}
+				}
 			}, 400 );
 		} );
 		return true;
@@ -647,10 +659,18 @@
 				showToast('That folder is locked. Unlock it to add files.');
 				return;
 			}
-			apiBulk(drag.ids.slice(),[tid]).then(function(){
+			var _dropIds=drag.ids.slice();
+			apiBulk(_dropIds,[tid]).then(function(res){
 				state.selectedIds=[];state.bulkMode=false;render();
 				row.style.background='#d1fae5';
 				setTimeout(function(){row.style.background='';},800);
+				var _f=fnd(tid);
+				var _added=(res&&res.added_ids)?res.added_ids:_dropIds; /* only remove genuinely-new assignments on undo */
+				if(_added.length){
+					registerUndo((_added.length>1?_added.length+' files':'File')+' added to '+(_f?_f.name:'folder'),function(){
+						return apiRemoveFromFolder(_added,tid);
+					});
+				}
 			}).catch(console.error);
 		});
 	}
@@ -683,9 +703,13 @@
 				rmBtn.innerHTML=II.remove+'<span>Remove from “'+folderLabel+'”</span>';
 				rmBtn.addEventListener('click',function(ev){
 					ev.stopPropagation();closeImgMenu();
-					apiRemoveFromFolder([aid],state.activeFolderId).then(function(){
+					var _fid=state.activeFolderId;
+					apiRemoveFromFolder([aid],_fid).then(function(){
 						render();forceGridFilter();
-						showToast('Removed from folder');
+						var _f=fnd(_fid);
+						registerUndo('Removed from '+(_f?_f.name:'folder'),function(){
+							return apiBulk([aid],[_fid]);
+						});
 					}).catch(console.error);
 				});
 				menu.appendChild(rmBtn);
@@ -718,8 +742,25 @@
 					b.innerHTML=iF(f.color||'#646970')+'<span>'+f.name+'</span>';
 					(function(ff){b.addEventListener('click',function(ev){ev.stopPropagation();closeImgMenu();
 						var fromTid=(state.activeFolderId&&state.activeFolderId!=='uncategorized')?state.activeFolderId:null;
-						var op=(fromTid&&fromTid!==Number(ff.term_id))?apiMoveTo([aid],fromTid,Number(ff.term_id)):apiBulk([aid],[Number(ff.term_id)]);
-						op.then(function(){render();forceGridFilter();showToast('Added to '+ff.name);}).catch(console.error);
+						var toTid=Number(ff.term_id);
+						var isMove=fromTid&&fromTid!==toTid;
+						var op=isMove?apiMoveTo([aid],fromTid,toTid):apiBulk([aid],[toTid]);
+						op.then(function(res){render();forceGridFilter();
+							var wasNew=!res||!res.added_ids||res.added_ids.indexOf(aid)!==-1;
+							if(isMove){
+								/* Undo: add back to source (safe), and remove from target only if the
+								   move genuinely added it there (else it was already in target). */
+								registerUndo('Moved to '+ff.name,function(){
+									return apiBulk([aid],[fromTid]).then(function(){
+										return wasNew?apiRemoveFromFolder([aid],toTid):null;
+									});
+								});
+							}else if(wasNew){
+								registerUndo('Added to '+ff.name,function(){return apiRemoveFromFolder([aid],toTid);});
+							}else{
+								showToast('Already in '+ff.name);
+							}
+						}).catch(console.error);
 					});})(f);
 					menu.appendChild(b);
 					if(f.children&&f.children.length)addI(f.children,depth+1);
@@ -771,6 +812,7 @@
 		menu.appendChild(mkI(II.download,'Download all','',function(){downloadFolder(tid,folder.name);}));
 		menu.appendChild(el('div',{className:'rayetun-mn-context-sep'}));
 		menu.appendChild(mkI(II.copy,'Copy gallery shortcode','',function(){copyGalleryShortcode(folder);}));
+		menu.appendChild(mkI(II.copy,'Copy document library shortcode','',function(){copyDoclibShortcode(folder);}));
 		if(_features.zipImport!==false){menu.appendChild(mkI(II.zip,'Import ZIP to folder','',function(){showZipImportModal(folder);}));}
 		menu.appendChild(el('div',{className:'rayetun-mn-context-sep'}));
 		// Delete — grayed out when locked
@@ -806,19 +848,25 @@
 		menu.style.left=left+'px';menu.style.top=top+'px';
 	}
 
-	/* Copy [medianest_gallery] shortcode for this folder to clipboard */
-	function copyGalleryShortcode(folder){
-		var sc='[medianest_gallery folder_id="'+folder.term_id+'" columns="3"]';
-		/* Modern Clipboard API with legacy execCommand fallback */
+	/* Copy a shortcode string to the clipboard (modern Clipboard API + legacy fallback). */
+	function copyShortcodeText(sc){
 		if(navigator.clipboard&&navigator.clipboard.writeText){
 			navigator.clipboard.writeText(sc).then(function(){
-				showToast('Shortcode copied \u2014 paste it into any post or page');
+				showToast('Shortcode copied. Paste it into any post or page.');
 			}).catch(function(){
 				legacyCopy(sc);
 			});
 		}else{
 			legacyCopy(sc);
 		}
+	}
+	/* Copy the gallery shortcode for this folder. */
+	function copyGalleryShortcode(folder){
+		copyShortcodeText('[pixelvault_gallery folder_id="'+folder.term_id+'" columns="3"]');
+	}
+	/* Copy the Document Library shortcode for this folder (search + folder browsing). */
+	function copyDoclibShortcode(folder){
+		copyShortcodeText('[pixelvault_document_library root="'+folder.term_id+'"]');
 	}
 
 	function legacyCopy(text){
@@ -827,7 +875,7 @@
 		document.body.appendChild(ta);ta.focus();ta.select();
 		try{
 			document.execCommand('copy');
-			showToast('Shortcode copied \u2014 paste it into any post or page');
+			showToast('Shortcode copied. Paste it into any post or page.');
 		}catch(e){
 			/* Last resort: show the shortcode in a prompt so user can manually copy */
 			window.prompt('Copy this shortcode:',text);
@@ -1175,7 +1223,7 @@
 	   Promise; if it resolves with a number that is treated as the success count
 	   for that chunk (otherwise the whole chunk counts as done). A rejection counts
 	   the whole chunk as failed. Counts + grid refresh once at the very end. */
-	function runBulkWithProgress( ids, verb, perChunk, doneMsg, chunkSize ){
+	function runBulkWithProgress( ids, verb, perChunk, doneMsg, chunkSize, undoFn ){
 		if(!ids||!ids.length)return;
 		chunkSize=chunkSize||10;
 		var total=ids.length, ok=0, failed=0, done=0;
@@ -1188,6 +1236,7 @@
 				return refreshCounts().then(function(){
 					forceGridFilter();render();clearFloatingBar();
 					if(failed){showToast(doneMsg(ok)+' ('+failed+' failed)','error');}
+					else if(undoFn){registerUndo(doneMsg(ok),undoFn);}
 					else{showToast(doneMsg(ok));}
 				});
 			}
@@ -1285,16 +1334,23 @@
 			(function(ff){item.addEventListener('click',function(){
 				picker.remove();
 				var tid=Number(ff.term_id);
+				var _bulkIds=ids.slice();
+				var _added=[]; /* files this bulk op genuinely added to the target */
 				var fromTid=(mode==='move'&&state.activeFolderId&&state.activeFolderId!=='uncategorized')?state.activeFolderId:null;
 				if(fromTid){
 					runBulkWithProgress(ids,'Moving',function(chunk){
 						return apiFetch('/bulk-assign',{method:'POST',body:JSON.stringify({attachment_ids:chunk,term_ids:[tid],replace:false})})
-							.then(function(){return apiFetch('/folders/'+fromTid+'/remove',{method:'POST',body:JSON.stringify({attachment_ids:chunk})});});
-					},function(n){return n+' file'+(n!==1?'s':'')+' moved to '+ff.name;});
+							.then(function(res){if(res&&res.added_ids)_added=_added.concat(res.added_ids);return apiFetch('/folders/'+fromTid+'/remove',{method:'POST',body:JSON.stringify({attachment_ids:chunk})});});
+					},function(n){return n+' file'+(n!==1?'s':'')+' moved to '+ff.name;},null,function(){
+						return reverseBulkMove(_bulkIds,tid,fromTid,_added);
+					});
 				}else{
 					runBulkWithProgress(ids,'Adding',function(chunk){
-						return apiFetch('/bulk-assign',{method:'POST',body:JSON.stringify({attachment_ids:chunk,term_ids:[tid],replace:false})});
-					},function(n){return n+' file'+(n!==1?'s':'')+' added to '+ff.name;});
+						return apiFetch('/bulk-assign',{method:'POST',body:JSON.stringify({attachment_ids:chunk,term_ids:[tid],replace:false})})
+							.then(function(res){if(res&&res.added_ids)_added=_added.concat(res.added_ids);return res;});
+					},function(n){return n+' file'+(n!==1?'s':'')+' added to '+ff.name;},null,function(){
+						return _added.length?reverseBulkAdd(_added,tid):null;
+					});
 				}
 			});})(f);
 			list.appendChild(item);
@@ -1310,14 +1366,68 @@
 		},0);
 	}
 	
-	/* Toast notification */
-	function showToast(msg,type){
+	/* Toast notification. Pass an optional `action` = {label, fn} to add a clickable
+	   button (e.g. "Undo") and a longer dismiss window. */
+	function showToast(msg,type,action){
 		var t=document.createElement('div');
-		t.className='rayetun-mn-toast'+(type==='error'?' is-error':'');
-		t.textContent=msg;
+		t.className='rayetun-mn-toast'+(type==='error'?' is-error':'')+(action&&action.fn?' has-action':'');
+		var span=document.createElement('span');
+		span.textContent=msg;
+		t.appendChild(span);
+		var dismissDelay=2800;
+		function dismiss(){if(t._done)return;t._done=true;t.classList.remove('is-visible');setTimeout(function(){t.remove();},300);}
+		if(action&&action.fn){
+			dismissDelay=6500; /* give the user time to notice the Undo offer */
+			var btn=document.createElement('button');
+			btn.type='button';
+			btn.className='rayetun-mn-toast-action';
+			btn.textContent=action.label||'Undo';
+			btn.addEventListener('click',function(){dismiss();action.fn();});
+			t.appendChild(btn);
+		}
 		document.body.appendChild(t);
 		setTimeout(function(){t.classList.add('is-visible');},10);
-		setTimeout(function(){t.classList.remove('is-visible');setTimeout(function(){t.remove();},300);},2800);
+		setTimeout(dismiss,dismissDelay);
+	}
+
+	/* ── Undo for folder moves ────────────────────────────────────────────────
+	   Folder membership is plain taxonomy data, so every move is reversible by
+	   replaying the inverse through the same REST endpoints. We snapshot the
+	   affected file IDs + source/target folders at the call site and offer an
+	   "Undo" action on the toast. (Scope: file moves only — folder deletes keep
+	   their typed confirmation and are not undoable in this version.) */
+	function registerUndo(msg,undoFn){
+		showToast(msg,null,{label:'Undo',fn:function(){runUndo(undoFn);}});
+	}
+	function runUndo(undoFn){
+		return Promise.resolve().then(undoFn).then(function(){
+			return (typeof refreshCounts==='function')?refreshCounts():null;
+		}).then(function(){
+			render();
+			if(typeof forceGridFilter==='function')forceGridFilter();
+			showToast('Move undone');
+		}).catch(function(){
+			showToast('Could not undo that move','error');
+		});
+	}
+	function _chunk(a,n){var c=[];for(var i=0;i<a.length;i+=n){c.push(a.slice(i,i+n));}return c;}
+	/* Reverse a bulk MOVE: add ALL moved files back to source (restores source
+	   membership), and remove from target ONLY the files the move actually added there
+	   (addedToTarget) — never a file that was already in the target. Chunked. */
+	function reverseBulkMove(allIds,targetTid,sourceTid,addedToTarget){
+		var add=_chunk(allIds,20), rem=_chunk(addedToTarget||[],20);
+		var p=add.reduce(function(q,chunk){
+			return q.then(function(){return apiFetch('/bulk-assign',{method:'POST',body:JSON.stringify({attachment_ids:chunk,term_ids:[sourceTid],replace:false})});});
+		},Promise.resolve());
+		return rem.reduce(function(q,chunk){
+			return q.then(function(){return apiFetch('/folders/'+targetTid+'/remove',{method:'POST',body:JSON.stringify({attachment_ids:chunk})});});
+		},p);
+	}
+	/* Reverse a bulk ADD: remove from target only the genuinely-new assignments (addedIds). Chunked. */
+	function reverseBulkAdd(addedIds,targetTid){
+		return _chunk(addedIds||[],20).reduce(function(q,chunk){
+			return q.then(function(){return apiFetch('/folders/'+targetTid+'/remove',{method:'POST',body:JSON.stringify({attachment_ids:chunk})});});
+		},Promise.resolve());
 	}
 	
 	/* Watch WP's native Bulk Select (aria-checked on .attachment elements) */
@@ -1659,7 +1769,8 @@
 		var impBtn=el('button',{className:'rayetun-mn-footer-import-btn',title:'Auto-organise existing media into folders',onClick:function(e){e.stopPropagation();showImportModal();}});
 		impBtn.innerHTML='<svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/></svg> Import';
 		ft.appendChild(impBtn);
-		ft.appendChild(el('span',{className:'rayetun-mn-badge'},'Free'));
+		var isPro=!!cfg.proActive;
+		ft.appendChild(el('span',{className:'rayetun-mn-badge'+(isPro?' rayetun-mn-badge--pro':'')},isPro?'Pro':'Free'));
 		panel.appendChild(ft);
 	}
 
@@ -1682,7 +1793,7 @@
 				/* Direct watch: target IS .media-frame-content */
 				if(target.classList&&target.classList.contains('media-frame-content')){
 					var modal=target.closest&&target.closest('.media-modal');
-					if(modal&&!target.querySelector('#rayetun-mn-modal-panel')){
+					if(modal&&!target.querySelector('.rayetun-mn-modal-panel')){
 						scheduleInjectModalPanel(modal);
 					}
 					return;
@@ -1694,7 +1805,7 @@
 					if(!fc)return;
 					var modal=fc.closest&&fc.closest('.media-modal');
 					if(!modal)return;
-					if(!fc.querySelector('#rayetun-mn-modal-panel')){
+					if(!fc.querySelector('.rayetun-mn-modal-panel')){
 						scheduleInjectModalPanel(modal);
 					}
 				});
@@ -1920,17 +2031,21 @@
 	}
 
 	function injectModalPanel(modal){
+		/* Only inject into the VISIBLE modal. The product editor keeps several media
+		   frames in the DOM at once (the featured-image frame and the gallery frame),
+		   so injecting into hidden ones — and, previously, deleting the single global
+		   panel to move it between them — made the frames ping-pong over one panel and
+		   the sidebar blink. Each frame now gets its OWN panel (class, not a shared id)
+		   and we never touch another frame's panel. */
+		if(getComputedStyle(modal).display==='none')return;
 		var content=modal.querySelector('.media-frame-content');
 		if(!content)return;
-		if(content.querySelector('#rayetun-mn-modal-panel'))return;
-
-		var stale=document.getElementById('rayetun-mn-modal-panel');
-		if(stale)stale.remove();
+		if(content.querySelector('.rayetun-mn-modal-panel'))return;
 
 		var PANEL_W=190;
 
 		var mp=document.createElement('div');
-		mp.id='rayetun-mn-modal-panel';
+		mp.className='rayetun-mn-modal-panel';
 		mp.style.cssText=['position:absolute','left:0','top:0',
 			'width:'+PANEL_W+'px','z-index:10','background:#fff',
 			'border-right:1px solid #dcdcde','overflow:hidden',
@@ -2003,7 +2118,7 @@
 					}
 				});
 				m.removedNodes.forEach(function(n){
-					if(n.id==='rayetun-mn-modal-panel')scheduleInjectModalPanel(modal);
+					if(n.nodeType===1&&n.classList&&n.classList.contains('rayetun-mn-modal-panel'))scheduleInjectModalPanel(modal);
 				});
 			});
 		});

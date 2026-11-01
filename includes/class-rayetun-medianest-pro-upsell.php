@@ -26,6 +26,32 @@ class RayetunMediaNest_Pro_Upsell {
 		// load instead, by which point Pro has set PIXELVAULT_PRO_ACTIVE if it is licensed.
 		add_filter( 'rayetun_medianest_settings_tabs',          array( __CLASS__, 'add_tab' ), 99, 2 );
 		add_action( 'rayetun_medianest_render_settings_panels', array( __CLASS__, 'render_panel' ) );
+
+		// A "Go Pro" link in the plugin's row on the Plugins screen. Compliant per WordPress.org
+		// Guideline 5 (a non-blocking upgrade link is allowed) and Guideline 11 (scoped to our
+		// own plugin row, not a dashboard-wide nag). Link-only, no Pro code; hides when Pro is
+		// active. The visibility check runs when the filter fires (Plugins page), by which point
+		// PIXELVAULT_PRO_ACTIVE is set if Pro is licensed.
+		add_filter( 'plugin_action_links_' . RAYETUN_MEDIANEST_BASENAME, array( __CLASS__, 'action_link' ) );
+	}
+
+	/**
+	 * Prepend a "Go Pro" link to the plugin's action links (Plugins screen). Points at the
+	 * on-dashboard "Upgrade to Pro" tab rather than straight to checkout, so users see the
+	 * comparison first. Self-hides once Pro is active.
+	 *
+	 * @param array $links Existing action links.
+	 * @return array
+	 */
+	public static function action_link( $links ) {
+		if ( ! self::should_show() ) {
+			return $links;
+		}
+		$url    = esc_url( admin_url( 'admin.php?page=rayetun-medianest&tab=pro_upsell' ) );
+		$go_pro = '<a href="' . $url . '" style="color:#4f46e5;font-weight:700;">' . esc_html__( 'Go Pro', 'pixelvault' ) . '</a>';
+		$links  = (array) $links;
+		array_unshift( $links, $go_pro );
+		return $links;
 	}
 
 	/**
@@ -111,6 +137,16 @@ class RayetunMediaNest_Pro_Upsell {
 				'icon'  => self::icon( '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' ),
 			),
 			array(
+				'title' => __( 'Auto-Assign Rules', 'pixelvault' ),
+				'desc'  => __( 'File uploads into folders automatically by name, type, size or uploader, then apply your rules to existing media in one click.', 'pixelvault' ),
+				'icon'  => self::icon( '<path d="M3 6h18M7 12h10M11 18h2"/>' ),
+			),
+			array(
+				'title' => __( 'WooCommerce Image Folders', 'pixelvault' ),
+				'desc'  => __( 'Auto-file product images into Media Library folders that mirror your shop categories, kept in sync as your catalog changes.', 'pixelvault' ),
+				'icon'  => self::icon( '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.4 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L23 6H6"/>' ),
+			),
+			array(
 				'title' => __( 'Activity Log', 'pixelvault' ),
 				'desc'  => __( 'A full audit trail of who did what to your library, exportable to CSV.', 'pixelvault' ),
 				'icon'  => self::icon( '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/>' ),
@@ -137,6 +173,8 @@ class RayetunMediaNest_Pro_Upsell {
 			array( __( 'Document Library block', 'pixelvault' ), true ),
 			array( __( 'Content Folders for Posts & Pages', 'pixelvault' ), true ),
 			array( __( 'Content Folders for custom post types & WooCommerce', 'pixelvault' ), false ),
+			array( __( 'Auto-assign rules (name / type / size / uploader → folder)', 'pixelvault' ), false ),
+			array( __( 'WooCommerce product-image auto-foldering', 'pixelvault' ), false ),
 			array( __( 'Asset metadata & rights tracking', 'pixelvault' ), false ),
 			array( __( 'Folder access control (login / role / password)', 'pixelvault' ), false ),
 			array( __( 'Email & password-gated downloads', 'pixelvault' ), false ),

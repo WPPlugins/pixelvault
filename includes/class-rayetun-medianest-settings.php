@@ -242,7 +242,8 @@ class RayetunMediaNest_Settings {
 					'saved'           => __( 'Saved!', 'pixelvault' ),
 					'error'           => __( 'Save failed. Please try again.', 'pixelvault' ),
 					'detecting'       => __( 'Scanning…', 'pixelvault' ),
-					'noPlugins'       => __( 'No compatible plugins detected. Supported sources: FileBird, Real Media Library, WP Media Folder, Enhanced Media Library.', 'pixelvault' ),
+					'copied'          => __( 'Copied!', 'pixelvault' ),
+					'noPlugins'       => __( 'No compatible plugins detected. Supported sources: FileBird, Real Media Library, WP Media Folder, Enhanced Media Library, HappyFiles, Wicked Folders.', 'pixelvault' ),
 					'detectError'     => __( 'Could not scan for plugins. Please refresh and try again.', 'pixelvault' ),
 					'importing'       => __( 'Importing…', 'pixelvault' ),
 					'importDone'      => __( 'Done', 'pixelvault' ),
@@ -542,42 +543,47 @@ class RayetunMediaNest_Settings {
 						</div>
 
 						<!-- Stat cards -->
+						<?php
+						$stat_cards = array(
+							array( 'id' => 'mn-stat-total-media', 'color' => '#4f46e5', 'icon' => self::svg_icon( 'media' ),  'number' => number_format_i18n( $stats['total_media'] ),   'label' => __( 'Total Media', 'pixelvault' ) ),
+							array( 'id' => 'mn-stat-folders',     'color' => '#0ea5e9', 'icon' => self::svg_icon( 'folder' ), 'number' => number_format_i18n( $stats['total_folders'] ), 'label' => __( 'Folders', 'pixelvault' ) ),
+							array( 'id' => 'mn-stat-missing-alt', 'color' => '#f59e0b', 'icon' => self::svg_icon( 'alt' ),    'number' => number_format_i18n( $stats['missing_alt'] ),   'label' => __( 'Missing Alt Text', 'pixelvault' ) ),
+							array( 'id' => 'mn-stat-large',       'color' => '#ef4444', 'icon' => self::svg_icon( 'large' ),  'number' => number_format_i18n( $stats['large_files'] ),   'label' => __( 'Large Files', 'pixelvault' ) ),
+							array( 'id' => 'mn-stat-unused',      'color' => '#8b5cf6', 'icon' => self::svg_icon( 'unused' ), 'number' => number_format_i18n( $stats['unused'] ),        'label' => __( 'Unused Files', 'pixelvault' ) ),
+						);
+
+						/**
+						 * Filter the Dashboard stat tiles (the number cards at the top of the Dashboard).
+						 *
+						 * Add-ons (e.g. PixelVault Pro) can append their own tiles so the Dashboard
+						 * summarises Pro data too, instead of users hunting through individual tabs.
+						 * Each entry is an associative array:
+						 *   'number' (string, already formatted for display),
+						 *   'label'  (string),
+						 *   'icon'   (SVG markup — restricted to the tags allowed by the escaper below),
+						 *   'color'  (hex accent, optional; defaults to the brand indigo),
+						 *   'id'     (optional DOM id, for live JS count updates).
+						 *
+						 * @param array $stat_cards Card definitions.
+						 * @param array $stats      Raw computed stats (total_media, total_folders, missing_alt, large_files, unused).
+						 */
+						$stat_cards = (array) apply_filters( 'rayetun_medianest_dashboard_stats', $stat_cards, $stats );
+						?>
 						<div class="rayetun-mn-stats-grid">
-							<div class="rayetun-mn-stat-card">
-								<div class="rayetun-mn-stat-icon" style="--card-color:#4f46e5"><?php echo wp_kses( self::svg_icon( 'media' ), self::svg_allowed_tags() );?></div>
-								<div class="rayetun-mn-stat-body">
-									<div class="rayetun-mn-stat-number" id="mn-stat-total-media"><?php echo esc_html( number_format_i18n( $stats['total_media'] ) ); ?></div>
-									<div class="rayetun-mn-stat-label"><?php esc_html_e( 'Total Media', 'pixelvault' ); ?></div>
+							<?php foreach ( $stat_cards as $card ) :
+								if ( ! is_array( $card ) ) {
+									continue;
+								}
+								$card_color = ( ! empty( $card['color'] ) ) ? $card['color'] : '#4f46e5';
+								?>
+								<div class="rayetun-mn-stat-card">
+									<div class="rayetun-mn-stat-icon" style="--card-color:<?php echo esc_attr( $card_color ); ?>"><?php echo wp_kses( (string) ( $card['icon'] ?? '' ), self::svg_allowed_tags() ); ?></div>
+									<div class="rayetun-mn-stat-body">
+										<div class="rayetun-mn-stat-number"<?php echo ! empty( $card['id'] ) ? ' id="' . esc_attr( $card['id'] ) . '"' : ''; ?>><?php echo esc_html( (string) ( $card['number'] ?? '' ) ); ?></div>
+										<div class="rayetun-mn-stat-label"><?php echo esc_html( (string) ( $card['label'] ?? '' ) ); ?></div>
+									</div>
 								</div>
-							</div>
-							<div class="rayetun-mn-stat-card">
-								<div class="rayetun-mn-stat-icon" style="--card-color:#0ea5e9"><?php echo wp_kses( self::svg_icon( 'folder' ), self::svg_allowed_tags() );?></div>
-								<div class="rayetun-mn-stat-body">
-									<div class="rayetun-mn-stat-number" id="mn-stat-folders"><?php echo esc_html( number_format_i18n( $stats['total_folders'] ) ); ?></div>
-									<div class="rayetun-mn-stat-label"><?php esc_html_e( 'Folders', 'pixelvault' ); ?></div>
-								</div>
-							</div>
-							<div class="rayetun-mn-stat-card">
-								<div class="rayetun-mn-stat-icon" style="--card-color:#f59e0b"><?php echo wp_kses( self::svg_icon( 'alt' ), self::svg_allowed_tags() );?></div>
-								<div class="rayetun-mn-stat-body">
-									<div class="rayetun-mn-stat-number" id="mn-stat-missing-alt"><?php echo esc_html( number_format_i18n( $stats['missing_alt'] ) ); ?></div>
-									<div class="rayetun-mn-stat-label"><?php esc_html_e( 'Missing Alt Text', 'pixelvault' ); ?></div>
-								</div>
-							</div>
-							<div class="rayetun-mn-stat-card">
-								<div class="rayetun-mn-stat-icon" style="--card-color:#ef4444"><?php echo wp_kses( self::svg_icon( 'large' ), self::svg_allowed_tags() );?></div>
-								<div class="rayetun-mn-stat-body">
-									<div class="rayetun-mn-stat-number" id="mn-stat-large"><?php echo esc_html( number_format_i18n( $stats['large_files'] ) ); ?></div>
-									<div class="rayetun-mn-stat-label"><?php esc_html_e( 'Large Files', 'pixelvault' ); ?></div>
-								</div>
-							</div>
-							<div class="rayetun-mn-stat-card">
-								<div class="rayetun-mn-stat-icon" style="--card-color:#8b5cf6"><?php echo wp_kses( self::svg_icon( 'unused' ), self::svg_allowed_tags() );?></div>
-								<div class="rayetun-mn-stat-body">
-									<div class="rayetun-mn-stat-number" id="mn-stat-unused"><?php echo esc_html( number_format_i18n( $stats['unused'] ) ); ?></div>
-									<div class="rayetun-mn-stat-label"><?php esc_html_e( 'Unused Files', 'pixelvault' ); ?></div>
-								</div>
-							</div>
+							<?php endforeach; ?>
 						</div>
 
 						<!-- Feature status -->
@@ -595,7 +601,7 @@ class RayetunMediaNest_Settings {
 									// Tools group — tab='' so the Tools sidebar tab never hides when these are toggled.
 									// The tab itself is always visible; individual sections inside it reflect feature state.
 									array( 'key' => 'feature_import_export',     'tab' => '',            'label' => __( 'Import / Export', 'pixelvault' ),    'active' => (bool) $settings['feature_import_export'],         'desc' => __( 'Export folder structure as JSON and reimport it on any site.', 'pixelvault' ) ),
-									array( 'key' => 'feature_competitor_import', 'tab' => '',            'label' => __( 'Competitor Import', 'pixelvault' ),  'active' => (bool) $settings['feature_competitor_import'],     'desc' => __( 'One-click migration from FileBird, Real Media Library, and WP Media Folder.', 'pixelvault' ) ),
+									array( 'key' => 'feature_competitor_import', 'tab' => '',            'label' => __( 'Competitor Import', 'pixelvault' ),  'active' => (bool) $settings['feature_competitor_import'],     'desc' => __( 'One-click migration from FileBird, Real Media Library, WP Media Folder, Enhanced Media Library, HappyFiles, and Wicked Folders.', 'pixelvault' ) ),
 									array( 'key' => 'feature_zip_import',        'tab' => '',            'label' => __( 'ZIP File Import', 'pixelvault' ),    'active' => (bool) $settings['feature_zip_import'],            'desc' => __( 'Upload a .zip archive — all media inside is extracted into a folder.', 'pixelvault' ) ),
 									array( 'key' => 'feature_media_usage_map',   'tab' => '',            'label' => __( 'Media Usage Map', 'pixelvault' ),    'active' => (bool) $settings['feature_media_usage_map'],       'desc' => __( 'See every post and page that references any media file.', 'pixelvault' ) ),
 									array( 'key' => 'feature_gallery',           'tab' => '',            'label' => __( 'Folder Gallery', 'pixelvault' ),     'active' => (bool) $settings['feature_gallery'],               'desc' => __( 'Display any folder as a responsive gallery via Gutenberg block or shortcode.', 'pixelvault' ) ),
@@ -874,6 +880,39 @@ class RayetunMediaNest_Settings {
 							<p><?php esc_html_e( 'Import, migration, and utility tools for your media library.', 'pixelvault' ); ?></p>
 						</div>
 
+						<!-- ── Shortcodes reference (always available) ── -->
+						<?php
+						$mn_shortcodes = array(
+							array(
+								'code' => '[pixelvault_document_library]',
+								'desc' => __( 'A searchable, browsable file library with a folder tree and per-file downloads. Add root="12" to start inside a specific folder.', 'pixelvault' ),
+							),
+							array(
+								'code' => '[pixelvault_gallery folder_id="12" columns="3"]',
+								'desc' => __( 'A responsive image gallery of a folder, with a lightbox.', 'pixelvault' ),
+							),
+						);
+						?>
+						<div class="rayetun-mn-tools-section">
+							<h3 class="rayetun-mn-section-title" style="margin-top:0"><?php esc_html_e( 'Shortcodes', 'pixelvault' ); ?></h3>
+							<?php self::callout(
+								'<p>' . esc_html__( 'Place PixelVault on any page with a shortcode, including in the Classic Editor, page builders, widgets, and theme templates. Tip: right-click a folder in the Media Library and choose "Copy document library shortcode" (or "Copy gallery shortcode") to get one with the folder ID already filled in.', 'pixelvault' ) . '</p>',
+								__( 'How shortcodes work', 'pixelvault' ),
+								true
+							); ?>
+							<ul class="rayetun-mn-shortcodes">
+								<?php foreach ( $mn_shortcodes as $mn_sc ) : ?>
+								<li class="rayetun-mn-shortcode">
+									<div class="rayetun-mn-sc-row">
+										<code class="rayetun-mn-sc-code"><?php echo esc_html( $mn_sc['code'] ); ?></code>
+										<button type="button" class="rayetun-mn-copy-sc" data-sc="<?php echo esc_attr( $mn_sc['code'] ); ?>"><?php esc_html_e( 'Copy', 'pixelvault' ); ?></button>
+									</div>
+									<p class="rayetun-mn-sc-desc"><?php echo esc_html( $mn_sc['desc'] ); ?></p>
+								</li>
+								<?php endforeach; ?>
+							</ul>
+						</div>
+
 						<?php
 						$any_tool = $settings['feature_import_export'] || $settings['feature_competitor_import']
 							|| $settings['feature_zip_import'] || $settings['feature_media_usage_map'];
@@ -887,13 +926,11 @@ class RayetunMediaNest_Settings {
 
 						<!-- ── Folder Structure Export / Import (JSON) ── -->
 						<div class="rayetun-mn-tools-section" data-feature-section="feature_import_export" <?php echo $settings['feature_import_export'] ? '' : 'style="display:none"'; ?>>
-							<h3 class="rayetun-mn-section-title"><?php esc_html_e( 'Folder Structure Backup', 'pixelvault' ); ?></h3>
-							<div class="rayetun-mn-info-box" style="margin-bottom:16px">
-								<div class="rayetun-mn-info-box-icon"><?php echo wp_kses( self::svg_icon( 'info' ), self::svg_allowed_tags() );?></div>
-								<div>
-									<p><?php esc_html_e( 'Export your entire folder structure (names, hierarchy, colours, and icons) as a JSON file. Restore it on another site or keep it as a backup. Your media files are never included or modified.', 'pixelvault' ); ?></p>
-								</div>
-							</div>
+							<h3 class="rayetun-mn-section-title" style="margin-top:32px"><?php esc_html_e( 'Folder Structure Backup', 'pixelvault' ); ?></h3>
+							<?php self::callout(
+								'<p>' . esc_html__( 'Export your entire folder structure (names, hierarchy, colours, and icons) as a JSON file. Restore it on another site or keep it as a backup. Your media files are never included or modified.', 'pixelvault' ) . '</p>',
+								__( 'How folder backup works', 'pixelvault' )
+							); ?>
 							<div class="rayetun-mn-tools-actions">
 								<button type="button" class="rayetun-mn-save-btn" id="mn-export-structure-btn"><?php esc_html_e( 'Export Folders (JSON)', 'pixelvault' ); ?></button>
 								<label class="rayetun-mn-save-btn rayetun-mn-btn-secondary" for="mn-import-structure-file"><?php esc_html_e( 'Import Folders (JSON)', 'pixelvault' ); ?></label>
@@ -905,12 +942,10 @@ class RayetunMediaNest_Settings {
 						<!-- ── Folder Templates ── -->
 						<div class="rayetun-mn-tools-section">
 							<h3 class="rayetun-mn-section-title" style="margin-top:32px"><?php esc_html_e( 'Folder Templates', 'pixelvault' ); ?></h3>
-							<div class="rayetun-mn-info-box" style="margin-bottom:16px">
-								<div class="rayetun-mn-info-box-icon"><?php echo wp_kses( self::svg_icon( 'info' ), self::svg_allowed_tags() );?></div>
-								<div>
-									<p><?php esc_html_e( 'Save your current folder structure as a reusable template, then apply it on this or any site to recreate the same folders in one click. Templates store names, hierarchy, colours, and icons only — never your files.', 'pixelvault' ); ?></p>
-								</div>
-							</div>
+							<?php self::callout(
+								'<p>' . esc_html__( 'Save your current folder structure as a reusable template, then apply it on this or any site to recreate the same folders in one click. Templates store names, hierarchy, colours, and icons only, never your files.', 'pixelvault' ) . '</p>',
+								__( 'How folder templates work', 'pixelvault' )
+							); ?>
 							<div class="rayetun-mn-tools-actions" style="margin-bottom:16px">
 								<input type="text" id="mn-template-name" class="rayetun-mn-number-input" style="width:220px" placeholder="<?php esc_attr_e( 'Template name…', 'pixelvault' ); ?>">
 								<button type="button" class="rayetun-mn-save-btn" id="mn-template-save-btn"><?php esc_html_e( 'Save Current Structure', 'pixelvault' ); ?></button>
@@ -922,12 +957,10 @@ class RayetunMediaNest_Settings {
 						<!-- ── Import from competitors ── -->
 						<div class="rayetun-mn-tools-section" data-feature-section="feature_competitor_import" <?php echo $settings['feature_competitor_import'] ? '' : 'style="display:none"'; ?>>
 							<h3 class="rayetun-mn-section-title" style="margin-top:32px"><?php esc_html_e( 'Import from Another Plugin', 'pixelvault' ); ?></h3>
-							<div class="rayetun-mn-info-box" style="margin-bottom:20px">
-								<div class="rayetun-mn-info-box-icon"><?php echo wp_kses( self::svg_icon( 'info' ), self::svg_allowed_tags() );?></div>
-								<div>
-									<p><?php esc_html_e( 'If you are switching from FileBird, Real Media Library, WP Media Folder, or Enhanced Media Library, PixelVault can copy your existing folder structure and file assignments automatically. Your original plugin data is not modified.', 'pixelvault' ); ?></p>
-								</div>
-							</div>
+							<?php self::callout(
+								'<p>' . esc_html__( 'If you are switching from FileBird, Real Media Library, WP Media Folder, Enhanced Media Library, HappyFiles, or Wicked Folders, PixelVault can copy your existing folder structure and file assignments automatically. Your original plugin data is not modified.', 'pixelvault' ) . '</p>',
+								__( 'How importing works', 'pixelvault' )
+							); ?>
 							<div id="mn-tools-migrate-area">
 								<button type="button" class="rayetun-mn-save-btn" id="mn-tools-detect-btn"><?php esc_html_e( 'Scan for Importable Plugins', 'pixelvault' ); ?></button>
 							</div>
@@ -936,23 +969,19 @@ class RayetunMediaNest_Settings {
 						<!-- ── ZIP Import info ── -->
 						<div class="rayetun-mn-tools-section" data-feature-section="feature_zip_import" <?php echo $settings['feature_zip_import'] ? '' : 'style="display:none"'; ?>>
 							<h3 class="rayetun-mn-section-title" style="margin-top:32px"><?php esc_html_e( 'ZIP File Import', 'pixelvault' ); ?></h3>
-							<div class="rayetun-mn-info-box">
-								<div class="rayetun-mn-info-box-icon"><?php echo wp_kses( self::svg_icon( 'info' ), self::svg_allowed_tags() );?></div>
-								<div>
-									<p><?php esc_html_e( 'To import a ZIP archive into a folder, right-click any folder in the Media Library sidebar and choose "Import ZIP to folder". All images, videos, audio files, and PDFs inside the archive will be extracted and added to that folder automatically.', 'pixelvault' ); ?></p>
-								</div>
-							</div>
+							<?php self::callout(
+								'<p>' . esc_html__( 'To import a ZIP archive into a folder, right-click any folder in the Media Library sidebar and choose "Import ZIP to folder". All images, videos, audio files, and PDFs inside the archive will be extracted and added to that folder automatically.', 'pixelvault' ) . '</p>',
+								__( 'How ZIP import works', 'pixelvault' )
+							); ?>
 						</div>
 
 						<!-- ── Media Usage info ── -->
 						<div class="rayetun-mn-tools-section" data-feature-section="feature_media_usage_map" <?php echo $settings['feature_media_usage_map'] ? '' : 'style="display:none"'; ?>>
 							<h3 class="rayetun-mn-section-title" style="margin-top:32px"><?php esc_html_e( 'Media Usage Map', 'pixelvault' ); ?></h3>
-							<div class="rayetun-mn-info-box">
-								<div class="rayetun-mn-info-box-icon"><?php echo wp_kses( self::svg_icon( 'info' ), self::svg_allowed_tags() );?></div>
-								<div>
-									<p><?php esc_html_e( 'To find where any file is used, right-click an image in the Media Library and choose "Where is this used?". PixelVault will show you every post, page, or custom post type that references the file — as a featured image or in the content.', 'pixelvault' ); ?></p>
-								</div>
-							</div>
+							<?php self::callout(
+								'<p>' . esc_html__( 'To find where any file is used, right-click an image in the Media Library and choose "Where is this used?". PixelVault will show you every post, page, or custom post type that references the file, as a featured image or in the content.', 'pixelvault' ) . '</p>',
+								__( 'How the usage map works', 'pixelvault' )
+							); ?>
 						</div>
 					</div><!-- /tools -->
 
