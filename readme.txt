@@ -1,50 +1,36 @@
 === PixelVault – Media Library Folders, Document Library & File Manager ===
 Contributors:      rayetun
 Donate link:       https://wise.com/pay/me/mdrayhanu2
-Tags:              media library, media folders, document library, file manager, asset manager
+Tags:              media library folder, folders, document library, media folder, content folders
 Requires at least: 6.5
 Tested up to:      7.1
 Requires PHP:      7.4
-Stable tag:        1.4.0
+Stable tag:        1.5.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
-Organize your media library with nested drag-and-drop folders, then publish any folder as a downloadable front-end Document Library.
+Organize media library, posts & pages into nested drag-and-drop virtual folders — and publish any folder as a downloadable Document Library.
 
 == Description ==
 
-📁 **PixelVault** is the free way to **organize your WordPress media library** with unlimited, drag-and-drop **media folders**, and now to **present** those folders as a downloadable **Document Library** on the front end. Sort images, videos, PDFs, audio, and documents into nested, colour-coded folders right inside the Media Library, then publish any folder as a browsable **asset manager** for your visitors.
+📁 **PixelVault** is the free way to **organize your WordPress media library** with unlimited, drag-and-drop **media folders** — and the same folder tree now organizes your **Posts and Pages** too. Sort images, videos, PDFs, audio, and documents into nested, colour-coded folders right inside the Media Library, then publish any folder as a browsable, downloadable **Document Library** — a tidy **asset manager** for your visitors.
+
+▶️ **Try it before you install.** The [live demo site](https://pixelvault.rayetun.com/) runs the front-end blocks on real files, and the [Live Preview sandbox](https://playground.wordpress.net/?blueprint-url=https://wordpress.org/plugins/wp-json/plugins/v1/plugin/pixelvault/blueprint.json) opens a throwaway WordPress admin with PixelVault installed and a folder tree already seeded, so you can drag files between folders yourself. The sandbox runs in your browser — nothing is installed and nothing is saved.
 
 Stop scrolling through hundreds of unsorted attachments. PixelVault lets you **categorize media into folders and subfolders**, filter instantly, and find any file in seconds — a proper **file manager** for your WordPress media.
 
 Folders are **virtual** — physical files never move, no URLs change, nothing breaks, and standard WordPress export/import keeps working without any special steps.
 
-= 🆕 Document Library block (new in 1.2.0) =
+= 💡 Use Cases for PixelVault =
 
-Turn any media folder into a browsable, downloadable **document library** on the front end, no page builder required. The **PixelVault Document Library** Gutenberg block renders a folder as an accessible file browser with a sidebar folder tree, breadcrumb navigation, in-library search, pagination, and per-file downloads.
+Wondering how PixelVault fits your workflow? A few ways people organize with it:
 
-* 🗂️ **Folder tree and breadcrumb**: visitors browse nested folders without page reloads
-* 🔍 **Search and pagination**: find files fast inside large folders
-* ⬇️ **Per-file download plus Download-all ZIP**: grab one file or the whole folder in a click
-* 🎨 **Three design presets** (Cards, Compact, Minimal), with an accent colour and a framed option
-* ♿ **Accessibility-first**: full keyboard navigation (WAI-ARIA tree pattern), screen-reader friendly
-* 📱 **Fully responsive**: grid and list layouts adapt to mobile
-* 🔒 **Respects folder visibility**: restricted folders stay hidden from guests
-* 🧩 **Block or shortcode**: insert it with the block, or use `[pixelvault_document_library]` in the Classic Editor, page builders, widgets, and theme templates
-
-Perfect for knowledge bases, press kits, resource centres, download portals, and product documentation.
-
-= 🗂️ Content Folders for Posts & Pages (new in 1.3.0) =
-
-Folders aren't just for media any more. Enable **Content Folders** and the same folder tree appears on your **Posts** and **Pages** list screens, so you can organise content the way you organise files — without touching public categories or tags.
-
-* 📂 **Nested folders on the Posts and Pages screens** — a sidebar with create, rename, delete, and unlimited subfolders
-* 🖱️ **Drag-and-drop filing** — drag selected rows onto a folder, or use "Add to folder"
-* ⚡ **Instant folder filtering** — click a folder to filter the list, no page reload
-* 🧩 **One shared tree** — a "Client campaign" folder can hold both its images and its landing pages
-* 🔒 **Private and admin-only** — folders never appear on the front end and never affect your categories, tags, URLs, or SEO
-
-Content Folders keep your editorial workflow tidy — group drafts, campaigns, seasonal pages, or client work — separately from the public taxonomy your visitors see.
+* **Photographers and creators** — file hundreds of shots into nested folders by client, shoot, or year, and find any image in seconds.
+* **Agencies and freelancers** — keep each client's images, PDFs, and landing pages together in one shared folder tree, away from the public taxonomy.
+* **Publishers and bloggers** — group drafts, campaigns, and seasonal posts into Content Folders without touching categories, tags, or URLs.
+* **E-commerce teams** — sort product imagery by collection or season so the right assets are always a click away.
+* **Knowledge bases and resource centres** — publish any folder as a searchable, downloadable Document Library for your visitors.
+* **Documentation and press kits** — hand clients or the public a browsable file library with per-file and Download-all-ZIP access.
 
 = ✨ Core Features =
 
@@ -111,11 +97,38 @@ Granular folder access per WordPress user role: control who can create, edit, an
 * 🏗️ **Divi** — folder panel works in the Divi backend builder and the Divi Front End Builder
 * 🌍 **Universal compatibility** — PixelVault hooks into WordPress's native media modal, so it works with any theme or page builder
 
+= 📚 Document Library block =
+
+Turn any media folder into a browsable, downloadable **document library** on the front end, no page builder required. The **PixelVault Document Library** Gutenberg block renders a folder as an accessible file browser with a sidebar folder tree, breadcrumb navigation, in-library search, pagination, and per-file downloads.
+
+* 🗂️ **Folder tree and breadcrumb**: visitors browse nested folders without page reloads
+* 🔍 **Search and pagination**: find files fast inside large folders
+* ⬇️ **Per-file download plus Download-all ZIP**: grab one file or the whole folder in a click
+* 🎨 **Three design presets** (Cards, Compact, Minimal), with an accent colour and a framed option
+* ♿ **Accessibility-first**: full keyboard navigation (WAI-ARIA tree pattern), screen-reader friendly
+* 📱 **Fully responsive**: grid and list layouts adapt to mobile
+* 🔒 **Respects folder visibility**: restricted folders stay hidden from guests
+* 🧩 **Block or shortcode**: insert it with the block, or use `[pixelvault_document_library]` in the Classic Editor, page builders, widgets, and theme templates
+
+Perfect for knowledge bases, press kits, resource centres, download portals, and product documentation.
+
+= 🗂️ Content Folders for Posts & Pages =
+
+Folders aren't just for media any more. Enable **Content Folders** and the same folder tree appears on your **Posts** and **Pages** list screens, so you can organise content the way you organise files — without touching public categories or tags.
+
+* 📂 **Nested folders on the Posts and Pages screens** — a sidebar with create, rename, delete, and unlimited subfolders
+* 🖱️ **Drag-and-drop filing** — drag selected rows onto a folder, or use "Add to folder"
+* ⚡ **Instant folder filtering** — click a folder to filter the list, no page reload
+* 🧩 **One shared tree** — a "Client campaign" folder can hold both its images and its landing pages
+* 🔒 **Private and admin-only** — folders never appear on the front end and never affect your categories, tags, URLs, or SEO
+
+Content Folders keep your editorial workflow tidy — group drafts, campaigns, seasonal pages, or client work — separately from the public taxonomy your visitors see.
+
 = 🏛️ Architecture: Virtual Taxonomy =
 
 PixelVault stores folder assignments in WordPress's native taxonomy tables (`wp_term_relationships`). Physical files stay exactly where they are. Deleting a folder never deletes files.
 
-Because folders use WordPress's own taxonomy tables, they stay fast as your library grows. In our testing with 10,000 media files, browsing folders and filtering the grid answered in a few milliseconds, and the folder sidebar's counts computed in well under a quarter of a second.
+Because folders use WordPress's own taxonomy tables, they stay fast as your library grows. Measured on a library of 10,000 files in 54 folders (WordPress 7.2, PHP 8.2, MySQL 8.4): opening a folder in the media grid took about 20 ms, the quick filters 15-400 ms depending on which one, and the sidebar's folder counts about 0.3 seconds, cached for two minutes after that.
 
 = 👩‍💻 For Developers =
 
@@ -142,6 +155,13 @@ Full REST API and documented action/filter hooks.
 
 A full list of PHP and JavaScript hooks with examples ships in `HOOKS.md` inside the plugin.
 
+= 🧩 More free plugins by the same developer =
+
+PixelVault is part of a family of free WordPress plugins built by the same independent developer:
+
+* **RayEtun Media Protection** — watermark your images and PDFs, protect downloadable files, and control who can access them. A natural companion to PixelVault: organise your media here, then watermark and protect it. [View on WordPress.org](https://wordpress.org/plugins/rayetun-media-protection/)
+* **PinSpot – Interactive Image Hotspots** — turn any image into an interactive map with clickable hotspots, great for product tours, galleries, and infographics. [View on WordPress.org](https://wordpress.org/plugins/pinspot/)
+
 == Installation ==
 
 1. Upload the plugin folder to `/wp-content/plugins/`.
@@ -155,6 +175,10 @@ No configuration is required to get started.
 = ❓ Will this break my media URLs or move my files? =
 
 No. PixelVault uses virtual folders — it only stores a taxonomy relationship between your attachment and a folder label. Physical files are never moved. No URLs change.
+
+= 👀 Can I try PixelVault before installing it? =
+
+Yes, two ways, neither of which touches your site. The [live demo site](https://pixelvault.rayetun.com/) shows the Document Library and Gallery blocks running on a real library, so you can search, browse and download exactly as a visitor would. The [Live Preview sandbox](https://playground.wordpress.net/?blueprint-url=https://wordpress.org/plugins/wp-json/plugins/v1/plugin/pixelvault/blueprint.json) boots a disposable WordPress in your browser with PixelVault already active and folders already seeded, so you can try the Media Library sidebar itself — create a folder, drag files into it, rename and nest. Nothing is installed and nothing is saved; close the tab and it is gone.
 
 = 🔗 Can one file appear in multiple folders? =
 
@@ -172,9 +196,9 @@ All folder data is removed cleanly on uninstall: taxonomy terms, term relationsh
 
 Yes. Full CRUD is available at `/wp-json/rayetun-medianest/v1/folders`. Authenticate with a standard `X-WP-Nonce` header.
 
-= 🚚 Can I import my folders from FileBird, Real Media Library, WP Media Folder, or Enhanced Media Library? =
+= 🚚 Can I import my folders from FileBird, Real Media Library, WP Media Folder, Enhanced Media Library, HappyFiles, or Wicked Folders? =
 
-Yes — all four are supported. Go to **Settings → Tools → Import from Another Plugin**, scan for importable plugins, and click Import. The original plugin's data is never modified or deleted.
+Yes — all six are supported. Go to **Settings → Tools → Import from Another Plugin**, scan for importable plugins, and click Import. The original plugin's data is never modified or deleted.
 
 = 🧩 Does it work with Elementor, Divi, and Gutenberg? =
 
@@ -194,20 +218,21 @@ Post in the [WordPress.org support forum](https://wordpress.org/support/plugin/p
 
 == Screenshots ==
 
-1. Dashboard of PixelVault — All features at a glance.
-2. Folder sidebar in the WordPress Media Library — unlimited nested folders with colour coding.
-3. Right-click context menu — rename, delete, lock, download ZIP, import ZIP, and more.
-4. Storage Analytics — per-folder breakdown, file-type chart, and top-10 largest files.
-5. Import from another plugin — one-click migration from FileBird, Real Media Library, WP Media Folder, and Enhanced Media Library.
-6. Media Usage Map — see every post and page that references a file.
-7. Bulk Alt Text Editor — batch-edit missing alt text across your entire library.
-8. Import Existing Media — auto-organize your existing media into folders by a chosen rule (By Year, By Month, By File Type)
-9. Media Replace — Swap any media file in-place, keeping the same URL and post ID.
-10. Folder Permissions — Control which roles can perform folder actions. Administrators always have full access.
-11. PixelVault Document Library block on the front end: folder tree, breadcrumb, search, and downloadable file tiles.
-12. Document Library design presets: Cards View layouts.
-13. Document Library design presets: Minimal List View layouts.
-14. Document Library block settings in the editor: pick a folder, preset, columns, and accent colour.
+1. The free Document Library block on the front end: any folder becomes a browsable list with a folder tree, search, per-file download and a Download-all ZIP.
+2. The Media Library with PixelVault's folder sidebar - unlimited nested, colour-coded folders with live file counts. Drag files between them; the files never move on disk and no URL changes.
+3. Right-click a folder to rename it, add a subfolder, star it, change its colour, download the whole folder as a ZIP, copy a block shortcode, or lock it against accidental changes.
+4. Right-click a file to put it into any folder, or to ask where it is used - PixelVault lists every post and page that references it.
+5. Quick Filters jump straight to the images missing alt text, the files nothing links to, recent uploads, or your largest files.
+6. The Bulk Alt Text Editor puts every image missing alt text beside its own field, so a library-wide accessibility pass takes minutes.
+7. The same folder tree on the Posts list screen: a folder sidebar, a Folders column, and instant filtering for Posts and Pages.
+8. The free Gallery block publishes one folder as a responsive gallery with a lightbox - no re-selecting images by hand.
+9. The PixelVault dashboard - your library's numbers at a glance, and every feature in one place with a switch for each.
+10. Storage Analytics - total storage used, a breakdown by file type, and your ten largest files.
+11. Tools - copy block shortcodes, export and re-import your folder structure as JSON, and save a structure as a reusable template.
+12. Media Replace - swap any file in place, keeping the same URL and attachment ID so nothing already published breaks.
+13. Folder Permissions - choose which roles can create, rename and delete folders. Administrators always keep full access.
+14. Content Folders - turn the same folder tree on for Posts and Pages, the same tree you already use for media.
+15. General settings - auto-assign new uploads to the open folder, show file counts, choose a default sort, and decide what happens to your data on uninstall.
 
 == Credits ==
 
@@ -216,6 +241,13 @@ PixelVault bundles the following open-source library:
 * [enshrined/svg-sanitize](https://github.com/darylldoyle/svg-sanitizer) by Daryll Doyle — sanitizes SVG uploads to remove scripts and other unsafe content. Licensed under GPL-2.0-or-later.
 
 == Changelog ==
+
+= 1.5.0 =
+* New: 📊 **Storage by Folder, reimagined**. The Analytics tab now shows folder storage as a collapsible, rolled-up tree — each folder's total includes its subfolders — with a "% of Library" column, a quick filter box, and sortable Folder, Files and Size columns. Folders that use no storage are tucked away so the biggest consumers stand out.
+* New: 💾 **Folder sizes at a glance**. Hover any folder in the Media Library sidebar (or "All Files") to see its file count and total storage.
+* New: 🔎 **Filter in "Add to folder"**. The right-click "Add to folder" menu now scrolls within the screen and gains a quick filter box once you have more than a handful of folders, so filing into a large folder tree stays fast.
+* Improve: the Media Library sidebar now previews the Pro-only "Expired" and "Duplicates" smart folders — clearly marked as Pro — when PixelVault Pro is not active, so you can see what the add-on adds. They make way for the real folders once Pro is active.
+* Improve: the dashboard now shows contextual suggestions for the optional PixelVault Pro add-on and related tools. These are simple links — no third-party code — and can be switched off with the `rayetun_medianest_show_pro_upsell` filter.
 
 = 1.4.0 =
 * New: ↩️ **Undo for folder moves**. Filed a file, or a bulk selection, into the wrong folder? An "Undo" button now appears so you can reverse it instantly. Covers drag-and-drop, "Add to folder", bulk move, and remove-from-folder.
@@ -328,6 +360,9 @@ PixelVault bundles the following open-source library:
 * No external services, no data collection.
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+A rebuilt "Storage by Folder" analytics view with rolled-up folder sizes, filtering and sorting; folder storage sizes on hover in the Media Library sidebar; and a filterable "Add to folder" menu.
 
 = 1.4.0 =
 Undo for folder moves, HappyFiles and Wicked Folders importers, a [pixelvault_document_library] shortcode, collapsible front-end folders, instant folder updates after upload, and a media-picker sidebar fix.
